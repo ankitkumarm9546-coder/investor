@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Investor Finder - Connect with the Right Investors</title>
+    <meta name="description" content="Find the perfect investors for your startup. Search by name, industry, investment stage, and more.">
+    <link rel="stylesheet" href="styles.css">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <!-- Fallback Font Awesome from different CDN -->
+    <link rel="stylesheet" href="https://use.fontawesome.com/releases/v6.5.1/css/all.css" crossorigin="anonymous">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Razorpay Script -->
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <img src="images/logo.png" alt="BuilderCrux" class="logo-image">
+                <span class="logo-text">BuilderCrux</span>
+            </div>
+            
+            <!-- Mobile menu button -->
+            <div class="mobile-menu-btn" id="mobileMenuBtn">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            
+            <div class="nav-menu" id="navMenu">
+                <a href="#search" class="nav-link">Find Investors</a>
+                <a href="#product-demo" class="nav-link">Templates</a>
+                <a href="#about" class="nav-link">How It Works</a>
+                <a href="https://buildercrux.com" target="_blank" class="nav-btn external-btn">Get Started</a>
+                
+                <!-- Guest User Menu -->
+                <div class="guest-menu" id="guestMenu">
+                    <a href="#" class="nav-link auth-link" onclick="openModal('signinModal')">Sign In</a>
+                    <a href="#" class="nav-btn signup-btn" onclick="openModal('signupModal')">Sign Up</a>
+                </div>
+                
+                <!-- Authenticated User Menu -->
+                <div class="user-menu" id="userMenu" style="display: none;">
+                    <div class="user-profile-dropdown">
+                        <button class="user-profile-btn" id="userProfileBtn">
+                            <div class="user-avatar" id="userAvatar">
+                                <span class="avatar-text">U</span>
+                            </div>
+                            <span class="user-name" id="userName">User</span>
+                            <i class="fas fa-chevron-down dropdown-arrow"></i>
+                        </button>
+                        <div class="user-dropdown-menu" id="userDropdownMenu">
+                            <div class="dropdown-header">
+                                <div class="user-info">
+                                    <div class="user-avatar-large" id="userAvatarLarge">
+                                        <span class="avatar-text">U</span>
+                                    </div>
+                                    <div class="user-details">
+                                        <span class="user-full-name" id="userFullName">User Name</span>
+                                        <span class="user-email" id="userEmail">user@example.com</span>
+                                        <span class="user-type" id="userType">Entrepreneur</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" class="dropdown-item" data-action="profile">
+                                <i class="fas fa-user-circle"></i>
+                                My Profile
+                            </a>
+                            <a href="#" class="dropdown-item" data-action="settings">
+                                <i class="fas fa-cog"></i>
+                                Settings
+                            </a>
+                            <a href="#" class="dropdown-item" data-action="dashboard">
+                                <i class="fas fa-tachometer-alt"></i>
+                                Dashboard
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" class="dropdown-item logout-item" data-action="logout">
+                                <i class="fas fa-sign-out-alt"></i>
+                                Sign Out
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="about" class="hero">
+        <div class="hero-container">
+            <div class="hero-content">
+                <h1 class="hero-title">
+                    Pre-seed funding for your next project, <span class="highlight">made easy.</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Get your business in front of over <strong>active investors</strong> globally, on the investor network.
+                </p>
+                <div class="hero-actions">
+                    <a href="#search" class="btn btn-primary btn-large">
+                        <i class="fas fa-search"></i>
+                        Find Investors
+                    </a>
+                    <a href="#product-demo" class="btn btn-outline btn-large" onclick="scrollToTemplate(event)">
+                        <i class="fas fa-plus"></i>
+                        Create Your Pitch
+                    </a>
+                </div>
+            </div>
+            
+            <div class="hero-visual">
+                <div class="steps-container">
+                    <div class="step-item">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-icon">
+                                <i class="fas fa-edit"></i>
+                            </div>
+                            <div class="step-text">
+                                <h3>Create</h3>
+                                <p>Create your pitch using our tried and tested template</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="step-item">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-icon">
+                                <i class="fas fa-search-dollar"></i>
+                            </div>
+                            <div class="step-text">
+                                <h3>Find</h3>
+                                <p>Find suitable investor according to your pitch for investors and funds</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="step-item">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-icon">
+                                <i class="fas fa-handshake"></i>
+                            </div>
+                            <div class="step-text">
+                                <h3>Connect</h3>
+                                <p>Connect with investors and message them to raise money and expand your network</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Create Section -->
+    <div id="product-demo" class="product-demo">
+        <div class="container">
+            <div class="product-images">
+                <div class="demo-product-header" onclick="toggleDemoProduct()">
+                    <h3>Demo Product</h3>
+                    <i class="fas fa-chevron-down demo-toggle-icon"></i>
+                </div>
+                <div class="demo-product-content" id="demoProductContent">
+                    <div class="main-image">
+                        <img src="images/template1.jpg" alt="Pitch Template Demo" id="mainProductImage">
+                    </div>
+                    <div class="thumbnail-images">
+                        <img src="images/template1.jpg" alt="Template 1" class="thumbnail active" data-src="images/template1.jpg" onclick="switchImage('images/template1.jpg')">
+                        <img src="images/template2.jpg" alt="Template 2" class="thumbnail" data-src="images/template2.jpg" onclick="switchImage('images/template2.jpg')">
+                        <img src="images/template3.jpg" alt="Template 3" class="thumbnail" data-src="images/template3.jpg" onclick="switchImage('images/template3.jpg')">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="product-info">
+                <h2>Professional Pitch Template</h2>
+                <p>Create compelling investor presentations with our proven templates. Includes financial projections, market analysis, and growth strategies.</p>
+                
+                <div class="rating">
+                    <div class="stars">
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <span class="review-count">4.9 (127 reviews)</span>
+                </div>
+                
+                <div class="price">
+                    <span class="current-price">₹249</span>
+                    <span class="original-price">₹499</span>
+                    <span class="discount">50% OFF</span>
+                </div>
+                
+                <div class="features">
+                    <h4>What's Included:</h4>
+                    <ul>
+                        <li>3 Professional Templates</li>
+                        <li>Marketing Templates</li>
+                        <li>Market Research Guide</li>
+                        <li>Pitch Deck Examples</li>
+                    </ul>
+                </div>
+                
+                <button class="buy-now-btn" onclick="initiatePayment()">
+                    <i class="fas fa-shopping-cart"></i>
+                    Buy Now - ₹249
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Find & Connect Section -->
+    <section id="search" class="search-section">
+        <div class="container">
+            <div class="search-header">
+                <h2>Find Your Perfect Investor</h2>
+                <p>Connect with investors who match your startup's needs and vision</p>
+            </div>
+            
+            <div class="search-container">
+                <div class="search-box">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="searchInput" class="search-input" placeholder="Search investors by name, sector, or description..." autocomplete="off">
+                    <div class="search-suggestions" id="searchSuggestions"></div>
+                </div>
+            </div>
+
+            <div class="filter-container">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-industry"></i>
+                            Industry
+                        </label>
+                        <select id="industryFilter" class="filter-select">
+                            <option value="">All Industries</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-chart-line"></i>
+                            Investment Stage
+                        </label>
+                        <select id="stageFilter" class="filter-select">
+                            <option value="">All Stages</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="fas fa-user-tie"></i>
+                            Investor Type
+                        </label>
+                        <select id="typeFilter" class="filter-select">
+                            <option value="">All Types</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="filter-actions">
+                    <button id="applyFilters" class="btn btn-primary">
+                        <i class="fas fa-filter"></i>
+                        Apply Filters
+                    </button>
+                    <button id="clearFilters" class="btn btn-outline">
+                        <i class="fas fa-times"></i>
+                        Clear All
+                    </button>
+                    <button id="randomInvestor" class="btn btn-secondary">
+                        <i class="fas fa-dice"></i>
+                        Random Investor
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section class="results-section">
+        <div class="container">
+
+            <div id="loading" class="loading">
+                <div class="loading-spinner"></div>
+                <h3>Finding the perfect investors...</h3>
+                <p>This may take a moment</p>
+            </div>
+
+            <div id="noResults" class="no-results" style="display: none;">
+                <div class="no-results-icon">
+                    <i class="fas fa-search"></i>
+                </div>
+                <h3>No investors found</h3>
+                <p>Try adjusting your search criteria or filters</p>
+                <button id="resetSearch" class="btn btn-primary">
+                    <i class="fas fa-redo"></i>
+                    Reset Search
+                </button>
+            </div>
+
+            <div id="resultsGrid" class="results-grid"></div>
+            
+            <!-- Pagination Controls -->
+            <div class="pagination-container" id="paginationContainer" style="display: none;">
+                <div class="pagination-info">
+                    <span>Page <span id="currentPage">1</span> of <span id="totalPages">1</span></span>
+                </div>
+                <div class="pagination-controls">
+                    <button id="prevPage" class="btn btn-outline pagination-btn" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                        Previous
+                    </button>
+                    <div class="page-numbers" id="pageNumbers"></div>
+                    <button id="nextPage" class="btn btn-outline pagination-btn">
+                        Next
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="load-more-container" id="loadMoreContainer" style="display: none;">
+                <button id="loadMoreBtn" class="btn btn-primary btn-large">
+                    <i class="fas fa-plus"></i>
+                    Load More Investors
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Enhanced Investor Modal -->
+    <div id="investorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Investor Details</h2>
+                <button id="modalClose" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be dynamically populated -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Sign Up Modal -->
+    <div id="signupModal" class="modal">
+        <div class="modal-content auth-modal">
+            <div class="modal-header">
+                <h2><i class="fas fa-crown"></i> Create Premium Account</h2>
+                <button class="modal-close" onclick="closeModal('signupModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="signupForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="signupName">Full Name</label>
+                        <input type="text" id="signupName" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupEmail">Email Address</label>
+                        <input type="email" id="signupEmail" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupPassword">Password</label>
+                        <input type="password" id="signupPassword" name="password" required>
+                        <div class="password-strength">
+                            <div class="password-strength-bar"></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupConfirmPassword">Confirm Password</label>
+                        <input type="password" id="signupConfirmPassword" name="confirmPassword" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signupUserType">I am a:</label>
+                        <select id="signupUserType" name="userType" required>
+                            <option value="">Select your role</option>
+                            <option value="entrepreneur">Entrepreneur</option>
+                            <option value="investor">Investor</option>
+                        </select>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="signupTerms" name="terms" required>
+                        <label for="signupTerms">I agree to the <a href="https://buildercrux.com/privacy-policy" target="_blank" class="link">Privacy Policy</a> and <a href="https://buildercrux.com/terms-and-conditions" target="_blank" class="link">Terms & Conditions</a></label>
+                    </div>
+                    <div class="premium-notice">
+                        <div class="premium-badge">
+                            <i class="fas fa-crown"></i>
+                            <span>Premium Access Required</span>
+                        </div>
+                        <p>Get unlimited access to verified investors for just <strong>₹399</strong> (one-time payment)</p>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-btn">
+                        <i class="fas fa-credit-card"></i> Pay ₹399 & Create Account
+                    </button>
+                </form>
+                <div class="auth-footer">
+                    <p>Already have an account? <a href="#" onclick="switchAuthModal('signupModal', 'signinModal')" class="link">Sign In</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sign In Modal -->
+    <div id="signinModal" class="modal">
+        <div class="modal-content auth-modal">
+            <div class="modal-header">
+                <h2>Welcome Back</h2>
+                <button class="modal-close" onclick="closeModal('signinModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="signinForm" class="auth-form">
+                    <div class="form-group">
+                        <label for="signinEmail">Email Address</label>
+                        <input type="email" id="signinEmail" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="signinPassword">Password</label>
+                        <input type="password" id="signinPassword" name="password" required>
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <input type="checkbox" id="signinRemember" name="remember">
+                        <label for="signinRemember">Remember me</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary auth-btn">Sign In</button>
+                </form>
+                <div class="auth-footer">
+                    <p><a href="#" class="link">Forgot your password?</a></p>
+                    <p>Don't have an account? <a href="#" onclick="switchAuthModal('signinModal', 'signupModal')" class="link">Sign Up</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <div class="footer-logo">
+                        <img src="images/logo.png" alt="BuilderCrux" class="logo-image">
+                        <span class="logo-text">BuilderCrux</span>
+                    </div>
+                    <p>Connecting startups with the right investors for growth and success. Find your perfect investor match today.</p>
+                    <div class="social-links">
+                        <a href="#" class="social-link" title="LinkedIn"><i class="fab fa-linkedin"></i></a>
+                        <a href="#" class="social-link" title="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-link" title="Facebook"><i class="fab fa-facebook"></i></a>
+                        <a href="#" class="social-link" title="Instagram"><i class="fab fa-instagram"></i></a>
+                    </div>
+                </div>
+                
+                <div class="footer-section">
+                    <h4>Platform</h4>
+                    <ul class="footer-links">
+                        <li><a href="#search">Find Investors</a></li>
+                        <li><a href="#product-demo">Pitch Templates</a></li>
+                        <li><a href="#about">How It Works</a></li>
+                        <li><a href="https://buildercrux.com" target="_blank">Get Started</a></li>
+                    </ul>
+                </div>
+
+                
+                <div class="footer-section">
+                    <h4>Legal</h4>
+                    <ul class="footer-links">
+                        <li><a href="https://buildercrux.com/privacy-policy" target="_blank">Privacy Policy</a></li>
+                        <li><a href="https://buildercrux.com/terms-and-conditions" target="_blank">Terms & Conditions</a></li>
+                        <li><a href="https://buildercrux.com/cancellation-refund" target="_blank">Refund Policy</a></li>
+                        <li><a href="https://buildercrux.com/shipping-delivery" target="_blank">Shipping & Delivery</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <div class="footer-bottom-content">
+                    <p>&copy; 2025 BuilderCrux. All rights reserved.</p>
+                    
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
+
