@@ -67,22 +67,20 @@ function loadInvestorsData() {
           data = _context.sent;
           jsonData = JSON.parse(data);
           investorsData = jsonData.data || [];
-          console.log("\uD83D\uDCCA Loaded ".concat(investorsData.length, " investors from investors.json"));
-          _context.next = 13;
+          _context.next = 11;
           break;
 
-        case 9:
-          _context.prev = 9;
+        case 8:
+          _context.prev = 8;
           _context.t0 = _context["catch"](0);
-          console.error('❌ Error loading investors data:', _context.t0);
           investorsData = [];
 
-        case 13:
+        case 11:
         case "end":
           return _context.stop();
       }
     }
-  }, null, null, [[0, 9]]);
+  }, null, null, [[0, 8]]);
 } // API Routes
 // Get all investors with filtering
 
@@ -403,9 +401,6 @@ function startServer() {
         case 2:
           app.listen(PORT, function () {
             console.log("\uD83D\uDE80 Server running on http://localhost:".concat(PORT));
-            console.log("\uD83D\uDCCA Serving data from investors.json");
-            console.log("\uD83D\uDD0D API endpoints available at /api/*");
-            console.log("\uD83C\uDF10 Frontend served from root directory");
           });
 
         case 3:

@@ -37,9 +37,7 @@ async function loadInvestorsData() {
         const data = await fs.readFile('public/investors.json', 'utf8');
         const jsonData = JSON.parse(data);
         investorsData = jsonData.data || [];
-        console.log(`📊 Loaded ${investorsData.length} investors from investors.json`);
     } catch (error) {
-        console.error('❌ Error loading investors data:', error);
         investorsData = [];
     }
 }
@@ -334,9 +332,6 @@ async function startServer() {
     
     app.listen(PORT, () => {
         console.log(`🚀 Server running on http://localhost:${PORT}`);
-        console.log(`📊 Serving data from investors.json`);
-        console.log(`🔍 API endpoints available at /api/*`);
-        console.log(`🌐 Frontend served from root directory`);
     });
 }
 

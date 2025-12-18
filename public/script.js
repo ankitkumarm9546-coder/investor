@@ -2274,20 +2274,23 @@ function closeSignupPaymentModal() {
 
 // Show signup payment success
 function showSignupPaymentSuccess(user) {
-    // Store user data
-    localStorage.setItem('token', user.token);
-    localStorage.setItem('currentUser', JSON.stringify(user));
-    localStorage.setItem('isLoggedIn', 'true');
+    // Don't store user data - redirect to login instead
+    // Clear any existing auth data
+    localStorage.removeItem('token');
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('isLoggedIn');
     
     // Close modals
     closeModal('signupModal');
     closeSignupPaymentModal();
     
     // Show success message
-    showToast('Payment successful! Your premium account has been created. Welcome to BuilderCrux!', 'success');
+    showToast('Payment successful! Your premium account has been created. Please login to continue.', 'success');
     
-    // Update UI
-    updateAuthUI();
+    // Redirect to login page by opening login modal
+    setTimeout(() => {
+        openModal('signinModal');
+    }, 500);
 }
 
 // Handle window resize for demo product
