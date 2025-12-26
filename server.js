@@ -26,7 +26,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Import auth routes and middleware
-const { paidSignup, signup, signin, getMe, logout } = require('./routes/auth');
+const { paidSignup, signup, signin, getMe, logout, savePaidUser } = require('./routes/auth');
 const { protect } = require('./middleware/auth');
 
 // Load investors data from JSON file
@@ -233,6 +233,7 @@ app.post('/api/auth/signup', signup);
 app.post('/api/auth/signin', signin);
 app.get('/api/auth/me', protect, getMe);
 app.post('/api/auth/logout', protect, logout);
+app.post('/api/auth/save-paid-user', savePaidUser);
 
 // Health check
 app.get('/api/health', (req, res) => {

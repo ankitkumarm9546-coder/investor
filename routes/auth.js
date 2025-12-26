@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const PaidUser = require('../models/PaidUser');
 const { protect } = require('../middleware/auth');
 const crypto = require('crypto');
 
@@ -205,4 +206,83 @@ exports.logout = async (req, res) => {
         success: true,
         message: 'Logged out successfully'
     });
+};
+
+// @desc    Save paid user details after payment
+// @route   POST /api/auth/save-paid-user
+// @access  Public
+exports.savePaidUser = async (req, res) => {
+    try {
+        const { name, age, email, whatsappNo, paymentId, orderId, userType } = req.body;
+
+        // Validation
+        if (!name || !age || !email || !whatsappNo) {
+            return res.status(400).json({
+                success: false,
+                error: 'Please provide all required fields'
+            });
+        }
+
+        // Validate email format
+        const emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({
+                success: false,
+                error: 'Please provide a valid email address'
+            });
+        }
+
+        // Validate WhatsApp number (10-15 digits)
+        const whatsappRegex = /^[0-9]{10,15}$/;
+        if (!whatsappRegex.test(whatsappNo)) {
+            return res.status(400).json({
+                success: false,
+                error: 'Please provide a valid WhatsApp number (10-15 digits)'
+            });
+        }
+
+        // Validate age
+        if (age < 1 || age > 120) {
+            return res.status(400).json({
+                success: false,
+                error: 'Please provide a valid age'
+            });
+        }
+
+        // Create paid user record
+        const paidUser = await PaidUser.create({
+            name,
+            age,
+            email,
+            whatsappNo,
+            paymentId: paymentId || null,
+            orderId: orderId || null,
+            userType: userType || 'entrepreneur'
+        });
+
+        res.status(201).json({
+            success: true,
+            message: 'Thank you! Your information has been saved successfully.',
+            data: {
+                id: paidUser._id,
+                name: paidUser.name,
+                email: paidUser.email
+            }
+        });
+    } catch (error) {
+        console.error('Save paid user error:', error);
+        
+        // Handle duplicate email error
+        if (error.code === 11000) {
+            return res.status(400).json({
+                success: false,
+                error: 'This email has already been registered'
+            });
+        }
+
+        res.status(500).json({
+            success: false,
+            error: 'Server error while saving your information'
+        });
+    }
 };

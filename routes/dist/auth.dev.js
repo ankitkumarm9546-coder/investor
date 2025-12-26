@@ -2,6 +2,8 @@
 
 var User = require('../models/User');
 
+var PaidUser = require('../models/PaidUser');
+
 var _require = require('../middleware/auth'),
     protect = _require.protect;
 
@@ -336,5 +338,122 @@ exports.logout = function _callee5(req, res) {
       }
     }
   });
+}; // @desc    Save paid user details after payment
+// @route   POST /api/auth/save-paid-user
+// @access  Public
+
+
+exports.savePaidUser = function _callee6(req, res) {
+  var _req$body4, name, age, email, whatsappNo, paymentId, orderId, userType, emailRegex, whatsappRegex, paidUser;
+
+  return regeneratorRuntime.async(function _callee6$(_context6) {
+    while (1) {
+      switch (_context6.prev = _context6.next) {
+        case 0:
+          _context6.prev = 0;
+          _req$body4 = req.body, name = _req$body4.name, age = _req$body4.age, email = _req$body4.email, whatsappNo = _req$body4.whatsappNo, paymentId = _req$body4.paymentId, orderId = _req$body4.orderId, userType = _req$body4.userType; // Validation
+
+          if (!(!name || !age || !email || !whatsappNo)) {
+            _context6.next = 4;
+            break;
+          }
+
+          return _context6.abrupt("return", res.status(400).json({
+            success: false,
+            error: 'Please provide all required fields'
+          }));
+
+        case 4:
+          // Validate email format
+          emailRegex = /^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/;
+
+          if (emailRegex.test(email)) {
+            _context6.next = 7;
+            break;
+          }
+
+          return _context6.abrupt("return", res.status(400).json({
+            success: false,
+            error: 'Please provide a valid email address'
+          }));
+
+        case 7:
+          // Validate WhatsApp number (10-15 digits)
+          whatsappRegex = /^[0-9]{10,15}$/;
+
+          if (whatsappRegex.test(whatsappNo)) {
+            _context6.next = 10;
+            break;
+          }
+
+          return _context6.abrupt("return", res.status(400).json({
+            success: false,
+            error: 'Please provide a valid WhatsApp number (10-15 digits)'
+          }));
+
+        case 10:
+          if (!(age < 1 || age > 120)) {
+            _context6.next = 12;
+            break;
+          }
+
+          return _context6.abrupt("return", res.status(400).json({
+            success: false,
+            error: 'Please provide a valid age'
+          }));
+
+        case 12:
+          _context6.next = 14;
+          return regeneratorRuntime.awrap(PaidUser.create({
+            name: name,
+            age: age,
+            email: email,
+            whatsappNo: whatsappNo,
+            paymentId: paymentId || null,
+            orderId: orderId || null,
+            userType: userType || 'entrepreneur'
+          }));
+
+        case 14:
+          paidUser = _context6.sent;
+          res.status(201).json({
+            success: true,
+            message: 'Thank you! Your information has been saved successfully.',
+            data: {
+              id: paidUser._id,
+              name: paidUser.name,
+              email: paidUser.email
+            }
+          });
+          _context6.next = 24;
+          break;
+
+        case 18:
+          _context6.prev = 18;
+          _context6.t0 = _context6["catch"](0);
+          console.error('Save paid user error:', _context6.t0); // Handle duplicate email error
+
+          if (!(_context6.t0.code === 11000)) {
+            _context6.next = 23;
+            break;
+          }
+
+          return _context6.abrupt("return", res.status(400).json({
+            success: false,
+            error: 'This email has already been registered'
+          }));
+
+        case 23:
+          res.status(500).json({
+            success: false,
+            error: 'Server error while saving your information'
+          });
+
+        case 24:
+        case "end":
+          return _context6.stop();
+      }
+    }
+  }, null, null, [[0, 18]]);
 };
 //# sourceMappingURL=auth.dev.js.map

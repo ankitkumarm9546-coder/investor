@@ -2,6 +2,9 @@
 const RAZORPAY_KEY_ID = 'rzp_live_SU1WH99Cd7PMny';
 const RAZORPAY_KEY_SECRET = 'aZKKjeUvoxKQHCXg12w1AP0G';
 
+// Store signup form data for payment processing
+let signupFormData = null;
+
 // Global variables
 let investorsData = [];
 let filteredInvestors = [];
@@ -221,7 +224,6 @@ async function loadInvestorsData() {
         }
         
         const jsonData = await response.json();
-        console.log('JSON data loaded:', jsonData);
         
         investorsData = jsonData.data || [];
         console.log('Investors data extracted:', investorsData.length, 'investors');
@@ -1476,6 +1478,13 @@ async function handleSignup(event) {
     submitBtn.textContent = 'Processing...';
     
     try {
+        // Store form data for payment processing
+        signupFormData = {
+            name: name,
+            email: email,
+            password: password,
+            userType: userType
+        };
         // Show payment confirmation modal
         showSignupPaymentModal(name, email, userType);
     } catch (error) {
@@ -1484,7 +1493,7 @@ async function handleSignup(event) {
     } finally {
         // Reset form
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Create Account';
+        submitBtn.innerHTML = '<i class="fas fa-credit-card"></i> Pay ₹399 & Create Account';
     }
 }
 
@@ -1876,13 +1885,13 @@ function initiateSignupPayment() {
                 currency: 'INR',
                 name: 'BuilderCrux',
                 description: productName,
-                order_id: orderData.order_id,
+                order_id: orderData.id, // Use backend-generated order ID (same as template payment)
                 handler: function(response) {
                     handleSignupPaymentSuccess(response, orderData);
                 },
                 prefill: {
-                    name: document.getElementById('signupName')?.value || '',
-                    email: document.getElementById('signupEmail')?.value || ''
+                    name: signupFormData?.name || document.getElementById('signupName')?.value || '',
+                    email: signupFormData?.email || document.getElementById('signupEmail')?.value || ''
                 },
                 theme: {
                     color: '#3B82F6'
@@ -2004,11 +2013,18 @@ function createOrderOnBackend(productType, amount, productName) {
 function handleSignupPaymentSuccess(response, orderData) {
     console.log('✅ Signup Payment successful:', response);
     
+    // Store payment info for thank you page
+    if (signupFormData) {
+        signupFormData.paymentId = response.razorpay_payment_id;
+        signupFormData.orderId = response.razorpay_order_id;
+    }
+    
     // Verify payment on backend and create account
     verifySignupPayment(response, orderData)
         .then(result => {
             if (result.success) {
-                showSignupPaymentSuccess(result.user);
+                // Pass both user and payment response
+                showSignupPaymentSuccess(result.user, response);
             } else {
                 showPaymentError('Payment verification failed. Please contact support.');
             }
@@ -2169,15 +2185,26 @@ function closePaymentSuccess() {
 // Verify signup payment and create account
 async function verifySignupPayment(response, orderData) {
     try {
+        // Use stored form data if available, otherwise get from form fields
         const signupData = {
-            name: document.getElementById('signupName').value.trim(),
-            email: document.getElementById('signupEmail').value.trim(),
-            password: document.getElementById('signupPassword').value,
-            userType: document.querySelector('input[name="userType"]:checked')?.value,
+            name: signupFormData?.name || document.getElementById('signupName')?.value.trim() || '',
+            email: signupFormData?.email || document.getElementById('signupEmail')?.value.trim() || '',
+            password: signupFormData?.password || document.getElementById('signupPassword')?.value || '',
+            userType: signupFormData?.userType || document.getElementById('signupUserType')?.value || '',
             paymentId: response.razorpay_payment_id,
             orderId: response.razorpay_order_id,
             signature: response.razorpay_signature
         };
+        
+        // Store payment info for thank you page
+        signupFormData = signupFormData || {};
+        signupFormData.paymentId = response.razorpay_payment_id;
+        signupFormData.orderId = response.razorpay_order_id;
+        
+        // Validate required fields
+        if (!signupData.name || !signupData.email || !signupData.password || !signupData.userType) {
+            throw new Error('Missing required signup information');
+        }
 
         const result = await fetch('/api/auth/paid-signup', {
             method: 'POST',
@@ -2265,6 +2292,8 @@ function showSignupPaymentModal(name, email, userType) {
 
 // Close signup payment modal
 function closeSignupPaymentModal() {
+    // Clear stored form data when modal is closed
+    signupFormData = null;
     const modal = document.getElementById('signupPaymentModal');
     if (modal) {
         modal.remove();
@@ -2272,25 +2301,401 @@ function closeSignupPaymentModal() {
     }
 }
 
+// Show thank you page with form
+function showThankYouPage() {
+    // Track Facebook Pixel event for signup completion
+    if (typeof fbq !== 'undefined') {
+        fbq('track', 'CompleteRegistration', {
+            content_name: 'Premium Account Signup',
+            currency: 'INR',
+            value: 399
+        });
+        fbq('track', 'PageView');
+    }
+    
+    const modalHTML = `
+        <div id="thankYouModal" class="modal" style="display: block;">
+            <div class="modal-content thank-you-modal">
+                <div class="modal-header">
+                    <h2><i class="fas fa-check-circle"></i> Payment Successful!</h2>
+                </div>
+                <div class="modal-body">
+                    <div class="thank-you-content">
+                        <div class="success-icon-large">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h3>Thank You for Your Payment!</h3>
+                        <p class="thank-you-message">Your premium account has been created successfully. Please fill in your details below to complete your registration.</p>
+                        
+                        <form id="thankYouForm" class="thank-you-form">
+                            <div class="form-group">
+                                <label for="thankYouName">
+                                    <i class="fas fa-user"></i> Full Name <span class="required">*</span>
+                                </label>
+                                <input type="text" id="thankYouName" name="name" required placeholder="Enter your full name">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="thankYouAge">
+                                    <i class="fas fa-birthday-cake"></i> Age <span class="required">*</span>
+                                </label>
+                                <input type="number" id="thankYouAge" name="age" required min="1" max="120" placeholder="Enter your age">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="thankYouEmail">
+                                    <i class="fas fa-envelope"></i> Email Address <span class="required">*</span>
+                                </label>
+                                <input type="email" id="thankYouEmail" name="email" required placeholder="Enter your email address" value="${paymentInfo?.email || ''}">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="thankYouWhatsApp">
+                                    <i class="fab fa-whatsapp"></i> WhatsApp Number <span class="required">*</span>
+                                </label>
+                                <input type="tel" id="thankYouWhatsApp" name="whatsappNo" required pattern="[0-9]{10,15}" placeholder="Enter your WhatsApp number (10-15 digits)">
+                                <small class="form-hint">Enter your WhatsApp number without country code</small>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary btn-large" id="submitThankYouBtn">
+                                    <i class="fas fa-paper-plane"></i> Submit Details
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="support-message">
+                            <i class="fas fa-info-circle"></i>
+                            <p>If you have any issues, please write to us at <a href="mailto:contact@buildercrux.com" class="support-link">contact@buildercrux.com</a></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Remove existing modal if any
+    const existingModal = document.getElementById('thankYouModal');
+    if (existingModal) {
+        existingModal.remove();
+    }
+    
+    // Add to body
+    document.body.insertAdjacentHTML('beforeend', modalHTML);
+    document.body.style.overflow = 'hidden';
+    
+    // Add form submit handler
+    const form = document.getElementById('thankYouForm');
+    if (form) {
+        form.addEventListener('submit', handleThankYouFormSubmit);
+    }
+    
+    // Add styles if not already added
+    if (!document.getElementById('thank-you-styles')) {
+        const styles = document.createElement('style');
+        styles.id = 'thank-you-styles';
+        styles.textContent = `
+            .thank-you-modal {
+                max-width: 600px;
+                width: 90%;
+            }
+            
+            .thank-you-content {
+                text-align: center;
+                padding: 20px 0;
+            }
+            
+            .success-icon-large {
+                font-size: 80px;
+                color: #10b981;
+                margin-bottom: 20px;
+                animation: scaleIn 0.5s ease;
+            }
+            
+            @keyframes scaleIn {
+                from {
+                    transform: scale(0);
+                    opacity: 0;
+                }
+                to {
+                    transform: scale(1);
+                    opacity: 1;
+                }
+            }
+            
+            .thank-you-content h3 {
+                color: #1f2937;
+                margin-bottom: 10px;
+                font-size: 24px;
+            }
+            
+            .thank-you-message {
+                color: #6b7280;
+                margin-bottom: 30px;
+                font-size: 16px;
+            }
+            
+            .thank-you-form {
+                text-align: left;
+                margin-top: 30px;
+            }
+            
+            .thank-you-form .form-group {
+                margin-bottom: 20px;
+            }
+            
+            .thank-you-form label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-weight: 500;
+                color: #374151;
+                margin-bottom: 8px;
+            }
+            
+            .thank-you-form label i {
+                color: #3b82f6;
+            }
+            
+            .thank-you-form .required {
+                color: #ef4444;
+            }
+            
+            .thank-you-form input {
+                width: 100%;
+                padding: 12px 16px;
+                border: 2px solid #e5e7eb;
+                border-radius: 8px;
+                font-size: 16px;
+                transition: all 0.3s ease;
+            }
+            
+            .thank-you-form input:focus {
+                outline: none;
+                border-color: #3b82f6;
+                box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+            }
+            
+            .thank-you-form .form-hint {
+                display: block;
+                margin-top: 5px;
+                font-size: 12px;
+                color: #6b7280;
+            }
+            
+            .form-actions {
+                margin-top: 30px;
+                text-align: center;
+            }
+            
+            .form-actions .btn {
+                min-width: 200px;
+            }
+            
+            .thank-you-form .form-group input:invalid {
+                border-color: #ef4444;
+            }
+            
+            .thank-you-form .form-group input:valid {
+                border-color: #10b981;
+            }
+            
+            .support-message {
+                margin-top: 30px;
+                padding: 15px;
+                background-color: #f3f4f6;
+                border-radius: 8px;
+                border-left: 4px solid #3b82f6;
+                text-align: center;
+            }
+            
+            .support-message i {
+                color: #3b82f6;
+                margin-right: 8px;
+                font-size: 18px;
+            }
+            
+            .support-message p {
+                margin: 0;
+                color: #374151;
+                font-size: 14px;
+                line-height: 1.5;
+            }
+            
+            .support-link {
+                color: #3b82f6;
+                text-decoration: none;
+                font-weight: 600;
+                transition: color 0.3s ease;
+            }
+            
+            .support-link:hover {
+                color: #2563eb;
+                text-decoration: underline;
+            }
+        `;
+        document.head.appendChild(styles);
+    }
+}
+
+// Handle thank you form submission
+async function handleThankYouFormSubmit(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    
+    const name = formData.get('name').trim();
+    const age = parseInt(formData.get('age'));
+    const email = formData.get('email').trim();
+    const whatsappNo = formData.get('whatsappNo').trim();
+    
+    // Clear previous errors
+    clearThankYouFormErrors();
+    
+    // Validation
+    if (!name) {
+        showThankYouFormError('thankYouName', 'Name is required');
+        return;
+    }
+    
+    if (!age || age < 1 || age > 120) {
+        showThankYouFormError('thankYouAge', 'Please enter a valid age (1-120)');
+        return;
+    }
+    
+    if (!email || !isValidEmail(email)) {
+        showThankYouFormError('thankYouEmail', 'Please enter a valid email address');
+        return;
+    }
+    
+    if (!whatsappNo || !/^[0-9]{10,15}$/.test(whatsappNo)) {
+        showThankYouFormError('thankYouWhatsApp', 'Please enter a valid WhatsApp number (10-15 digits)');
+        return;
+    }
+    
+    // Disable submit button
+    const submitBtn = document.getElementById('submitThankYouBtn');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+    
+    try {
+        // Prepare data
+        const data = {
+            name,
+            age,
+            email,
+            whatsappNo,
+            paymentId: paymentInfo?.paymentId || null,
+            orderId: paymentInfo?.orderId || null,
+            userType: paymentInfo?.userType || 'entrepreneur'
+        };
+        
+        // Send to backend
+        const response = await fetch('/api/auth/save-paid-user', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            // Track Facebook Pixel event for form submission completion
+            if (typeof fbq !== 'undefined') {
+                fbq('track', 'Lead', {
+                    content_name: 'Paid User Details Submitted',
+                    currency: 'INR',
+                    value: 399
+                });
+            }
+            
+            // Show success message
+            showToast('Thank you! Your information has been saved successfully.', 'success');
+            
+            // Close thank you modal
+            closeThankYouModal();
+            
+            // Clear payment info
+            paymentInfo = null;
+            
+            // Redirect to login ONLY after form submission is successful
+            setTimeout(() => {
+                openModal('signinModal');
+            }, 1000);
+        } else {
+            throw new Error(result.error || 'Failed to save information');
+        }
+    } catch (error) {
+        console.error('Thank you form error:', error);
+        showToast(error.message || 'Failed to save your information. Please try again.', 'error');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    }
+}
+
+// Clear thank you form errors
+function clearThankYouFormErrors() {
+    const inputs = document.querySelectorAll('#thankYouForm input');
+    inputs.forEach(input => {
+        input.style.borderColor = '#e5e7eb';
+        const errorMsg = input.parentElement.querySelector('.error-message');
+        if (errorMsg) {
+            errorMsg.remove();
+        }
+    });
+}
+
+// Show error in thank you form
+function showThankYouFormError(fieldId, message) {
+    const field = document.getElementById(fieldId);
+    if (field) {
+        field.style.borderColor = '#ef4444';
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'error-message';
+        errorMsg.style.color = '#ef4444';
+        errorMsg.style.fontSize = '12px';
+        errorMsg.style.marginTop = '5px';
+        errorMsg.textContent = message;
+        field.parentElement.appendChild(errorMsg);
+    }
+}
+
+// Close thank you modal
+function closeThankYouModal() {
+    const modal = document.getElementById('thankYouModal');
+    if (modal) {
+        modal.remove();
+        document.body.style.overflow = 'auto';
+    }
+    paymentInfo = null;
+}
+
+// Store payment info for thank you page
+let paymentInfo = null;
+
 // Show signup payment success
-function showSignupPaymentSuccess(user) {
-    // Don't store user data - redirect to login instead
-    // Clear any existing auth data
-    localStorage.removeItem('token');
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('isLoggedIn');
+function showSignupPaymentSuccess(user, paymentResponse = null) {
+    // Store payment info for thank you page
+    paymentInfo = {
+        paymentId: signupFormData?.paymentId || paymentResponse?.razorpay_payment_id || null,
+        orderId: signupFormData?.orderId || paymentResponse?.razorpay_order_id || null,
+        userType: signupFormData?.userType || user?.userType || 'entrepreneur',
+        email: signupFormData?.email || user?.email || ''
+    };
+    
+    // Clear stored form data
+    signupFormData = null;
     
     // Close modals
     closeModal('signupModal');
     closeSignupPaymentModal();
     
-    // Show success message
-    showToast('Payment successful! Your premium account has been created. Please login to continue.', 'success');
-    
-    // Redirect to login page by opening login modal
-    setTimeout(() => {
-        openModal('signinModal');
-    }, 500);
+    // Show thank you page with form (NO login redirect here - login only after form submission)
+    showThankYouPage();
 }
 
 // Handle window resize for demo product

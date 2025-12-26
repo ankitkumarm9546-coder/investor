@@ -45,7 +45,8 @@ var _require = require('./routes/auth'),
     signup = _require.signup,
     signin = _require.signin,
     getMe = _require.getMe,
-    logout = _require.logout;
+    logout = _require.logout,
+    savePaidUser = _require.savePaidUser;
 
 var _require2 = require('./middleware/auth'),
     protect = _require2.protect; // Load investors data from JSON file
@@ -269,7 +270,8 @@ app.post('/api/auth/paid-signup', paidSignup);
 app.post('/api/auth/signup', signup);
 app.post('/api/auth/signin', signin);
 app.get('/api/auth/me', protect, getMe);
-app.post('/api/auth/logout', protect, logout); // Health check
+app.post('/api/auth/logout', protect, logout);
+app.post('/api/auth/save-paid-user', savePaidUser); // Health check
 
 app.get('/api/health', function (req, res) {
   res.json({
